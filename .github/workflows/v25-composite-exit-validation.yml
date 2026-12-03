@@ -1,0 +1,39 @@
+name: V2.5 Composite Exit Validation
+on:
+  push:
+    branches: [feature/v25-exit-risk-research]
+    paths:
+      - v25_composite_exit_study.py
+      - test_v25_composite_exit_study.py
+      - .github/workflows/v25-composite-exit-validation.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m py_compile v25_composite_exit_study.py
+      - run: python -m unittest -v test_v25_composite_exit_study test_v25_exit_risk_study test_v24_cross_period_validation test_v24_market_risk_study test_v24_historical_study test_v24_trend_early_research test_rs_embedded_integration
+      - run: python -m pytest -q test_v21_paper_tracker.py test_v22_signal_validation.py
+  composite-study:
+    if: github.ref == 'refs/heads/feature/v25-exit-risk-research'
+    needs: offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - name: Read-only composite comparison
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python v25_composite_exit_study.py --start 2026-03-02 --asof 2026-12-03
