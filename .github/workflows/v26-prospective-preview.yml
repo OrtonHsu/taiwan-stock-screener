@@ -5,6 +5,9 @@ on:
     paths:
       - 'v26_*.py'
       - test_v26_prospective.py
+      - test_v26_deployment.py
+      - tw_market_calendar.py
+      - .github/workflows/v26-prospective-daily.yml
       - v26_daily_ledger_setup.sql
       - .github/workflows/v26-prospective-preview.yml
   workflow_dispatch:
@@ -20,8 +23,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install -r requirements.txt
-      - run: python -m py_compile v26_prospective_core.py v26_market_breadth.py v26_prospective_tracker.py
-      - run: python -m unittest -v test_v26_prospective test_rs_embedded_integration
+      - run: python -m py_compile v26_prospective_core.py v26_market_breadth.py v26_prospective_tracker.py v26_prospective_report.py
+      - run: python -m unittest -v test_v26_prospective test_v26_deployment test_rs_embedded_integration
       - run: python -m pytest -q test_v21_paper_tracker.py test_v22_signal_validation.py
   preview:
     if: github.ref == 'refs/heads/feature/v26-prospective-tracking'
