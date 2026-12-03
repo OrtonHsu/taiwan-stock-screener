@@ -3,6 +3,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from v26_prospective_core import daily_snapshot,advance
 from v26_prospective_tracker import target_date
+from tw_market_calendar import market_is_open, expected_market_dates
 
 C=[dict(market="TWSE",code="1101",name="test")]
 KEY=("TWSE","1101")
@@ -56,6 +57,11 @@ class TestProspective(unittest.TestCase):
             p=advance(p,f"2026-12-{7+i:02d}",110,111,"stress")
             self.assertEqual(p["status"],"closed" if i==10 else "open")
         self.assertAlmostEqual(p["net"],9.4)
+
+    def test_verified_typhoon_closures(self):
+        self.assertFalse(market_is_open("2026-07-10"))
+        self.assertFalse(market_is_open("2026-10-23"))
+        self.assertEqual(expected_market_dates("2026-07-09","2026-07-13"),["2026-07-09","2026-07-13"])
 
     def test_calendar_write_guard(self):
         tz=ZoneInfo("Asia/Taipei")
