@@ -31,7 +31,7 @@ jobs:
       - run: python -m py_compile v24_historical_study.py
       - run: python -m unittest -v test_v24_historical_study test_v24_trend_early_research test_rs_embedded_integration
   history:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_history && github.ref == 'refs/heads/feature/v24-trend-early-research'
+    if: github.ref == 'refs/heads/feature/v24-trend-early-research' && (github.event_name == 'push' || inputs.run_history)
     needs: offline
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -44,6 +44,6 @@ jobs:
       - name: Read-only historical outcome aggregates
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          RESEARCH_ASOF: ${{ inputs.asof }}
+          RESEARCH_ASOF: ${{ inputs.asof || '2026-12-03' }}
         run: |
           python v24_historical_study.py --asof "$RESEARCH_ASOF" --max-signal-days 30 --top-k 10 --cost-bps 60
