@@ -15,6 +15,7 @@ from trend_following import plan_trend_entries
 from v22_signal_validation import evaluate_recorded_signals, summarize_matured, PROSPECTIVE_FROM
 from storage import Store
 from industry_heat import get_industries, calculate_industry_heat
+from v23_rs_embedded import render_rs_tab
 
 st.set_page_config(page_title="台股｜盤後觀察", page_icon="📈", layout="wide")
 st.title("📈 台股｜盤後觀察")
@@ -264,7 +265,7 @@ if not classic_all.empty:
 dual = attach_industry(dual_all)
 classic = attach_industry(classic_all)
 
-tab_timing, tab_advanced = st.tabs(["🎯 今日觀察", "🧰 進階分析"])
+tab_timing, tab_rs, tab_advanced = st.tabs(["🎯 今日觀察", "📈 RS 強勢股", "🧰 進階分析"])
 with tab_advanced:
     tab_a, tab_b, tab_ma, tab_risk, tab_old = st.tabs([
         "🌱 起漲前期", "🎯 強勢回檔", "🧲 三線糾結",
@@ -439,6 +440,7 @@ with tab_old:
                 st.write(f"**風險提示：** {stock['risk_note']}")
                 st.caption("隔日參考價不代表委託價格；跳空、滑價與流動性可能影響成交。")
 
+plans_all = pd.DataFrame()  # Preserve the original V2.1 decisions for RS display only.
 with tab_timing:
     st.subheader("🧭 進場節奏")
     st.caption(f"本次進場節奏基準日：{latest}｜最新完整市場日的收盤資料，非盤中即時訊號")
@@ -710,6 +712,11 @@ with tab_timing:
                 "不含除權息還原、滑價、最低手續費、盤中成交價與基準指數，"
                 "因此尚不能證明選股成功率或優於大盤。"
             )
+
+# Overlay on the existing, already-loaded quotes and unchanged V2.1 plan.
+# Do not create a new DB connection or second site.
+with tab_rs:
+    render_rs_tab(recognized, valid_days, latest, plans_all)
 
 st.divider()
 with st.expander("📖 產業熱度與 V1.5.3 模式說明"):
