@@ -1,0 +1,30 @@
+name: V2.6 Prospective Daily Tracking
+on:
+  schedule:
+    - cron: '30 10 * * 1-5'
+    - cron: '30 13 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v26-prospective-daily
+  cancel-in-progress: false
+jobs:
+  track:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - name: Guarded same-day research recording
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python v26_prospective_tracker.py --scheduled
+      - name: Read-only paired cohort report
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python v26_prospective_report.py
