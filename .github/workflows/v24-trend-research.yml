@@ -1,0 +1,24 @@
+name: V2.4 Early Trend Offline Research
+on:
+  push:
+    branches: [feature/v24-trend-early-research]
+    paths:
+      - v24_trend_early_research.py
+      - test_v24_trend_early_research.py
+      - .github/workflows/v24-trend-research.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m py_compile v24_trend_early_research.py
+      - run: python -m unittest -v test_v24_trend_early_research test_rs_embedded_integration
+      - run: python -m pytest -q test_v21_paper_tracker.py test_v22_signal_validation.py
