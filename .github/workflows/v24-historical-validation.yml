@@ -1,0 +1,49 @@
+name: V2.4 Historical Validation
+on:
+  push:
+    branches: [feature/v24-trend-early-research]
+    paths:
+      - v24_historical_study.py
+      - test_v24_historical_study.py
+      - .github/workflows/v24-historical-validation.yml
+  workflow_dispatch:
+    inputs:
+      asof:
+        description: "Research cutoff YYYY-MM-DD"
+        required: true
+        default: "2026-12-03"
+      run_history:
+        description: "Read-only actual historical study"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m py_compile v24_historical_study.py
+      - run: python -m unittest -v test_v24_historical_study test_v24_trend_early_research test_rs_embedded_integration
+  history:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_history && github.ref == 'refs/heads/feature/v24-trend-early-research'
+    needs: offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements.txt
+      - name: Read-only historical outcome aggregates
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESEARCH_ASOF: ${{ inputs.asof }}
+        run: |
+          python v24_historical_study.py --asof "$RESEARCH_ASOF" --max-signal-days 30 --top-k 10 --cost-bps 60
