@@ -31,7 +31,9 @@ def read_inputs(conn,target):
         raise RuntimeError("latest verified complete day does not match target")
     expected=expected_market_dates(days[0],target)
     if days!=expected:
-        raise RuntimeError("coverage days do not match reference trading calendar")
+        missing=sorted(set(expected)-set(days))
+        unexpected=sorted(set(days)-set(expected))
+        raise RuntimeError(f"coverage days do not match reference trading calendar: missing={missing}, unexpected={unexpected}")
     metrics=market_metrics(raw,asof=target)
     level=metrics.set_index("date").loc[target,"level"]
     if level not in ("normal","caution","stress"):
