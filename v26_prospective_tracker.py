@@ -79,16 +79,30 @@ def process(conn,*,write=False,now=None):
             print("V26_RECORDED",target,"candidates",payload["candidate_count"],"active",len(payload["active"]),"finished",len(payload["finished"]),"missed_days",len(missed))
             return payload
 
+def scheduled_target(now):
+    """Closed sessions are skipped; unsupported calendars and early runs fail."""
+    if now.tzinfo is None:
+        raise ValueError("timezone required")
+    local=now.astimezone(ZoneInfo("Asia/Taipei"))
+    if not market_is_open(local.date()):
+        return None
+    return target_date(now,True)
+
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--write",action="store_true")
+    modes=p.add_mutually_exclusive_group()
+    modes.add_argument("--write",action="store_true")
+    modes.add_argument("--scheduled",action="store_true")
     args=p.parse_args()
+    if args.scheduled and scheduled_target(datetime.now(ZoneInfo("Asia/Taipei"))) is None:
+        print("V26_CLOSED_SESSION_SKIP")
+        return
     url=os.environ.get("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL missing")
     import psycopg
     with psycopg.connect(url,connect_timeout=20) as conn:
-        process(conn,write=args.write)
+        process(conn,write=args.write or args.scheduled)
 
 if __name__=="__main__":
     main()
