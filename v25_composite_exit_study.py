@@ -16,7 +16,7 @@ COMPONENTS={"stop5_or_ma20":("stop5","ma20"),
             "stop5_or_stress":("stop5","market_stress"),
             "stop5_ma20_or_stress":("stop5","ma20","market_stress")}
 SINGLE=("hold","stop5","ma20","market_stress")
-RULES=(*SINGLE,*COMPONENTS)
+RULES=(*SINGLE,*COMPONENTS,"fixed5")
 KEY=["date","method","market","code","horizon"]
 
 def combine(samples):
@@ -31,6 +31,10 @@ def combine(samples):
         first=g[valid].sort_values(["held","rule"],kind="stable").drop_duplicates(KEY).copy()
         first["rule"]=name
         result.append(first)
+    fixed=s[(s.rule=="hold")&(s.horizon==5)].copy()
+    fixed["rule"]="fixed5"
+    for h in HORIZONS:
+        result.append(fixed.assign(horizon=h))
     return pd.concat(result,ignore_index=True)
 
 def report(samples,counts,metrics,groups):
