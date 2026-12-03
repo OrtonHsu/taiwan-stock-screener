@@ -1,11 +1,14 @@
 """2026 Taiwan securities market trading-calendar reference (TWSE/TPEX).
 
-Manually verified from the TWSE official annual schedule. The sudden 2026-10-23
-closure is separately verified from the exchange announcement and contemporary
+Manually verified from the TWSE official annual schedule. The sudden 2026-07-10 and 2026-10-23
+closures are separately verified from the exchange announcement and contemporary
 coverage. This is an audit reference, NOT a live source of exchange decisions.
 
 Official annual schedule:
 https://www.twse.com.tw/holidaySchedule/holidaySchedule?queryYear=115&response=html
+2026-07-10 emergency typhoon closure:
+https://www.cna.com.tw/news/afe/202607090360.aspx
+https://www.twsa.org.tw/F01/F011.html
 2026-10-23 emergency typhoon closure:
 https://www.cna.com.tw/news/afe/202610220388.aspx
 
@@ -32,8 +35,8 @@ ANNUAL_CLOSED_2026 = frozenset({
     "2026-10-09", "2026-10-26",
     "2026-12-25",
 })
-# The sudden closure is NOT in the original annual holiday calendar.
-EMERGENCY_CLOSED_2026 = frozenset({"2026-10-23"})
+# These sudden closures are NOT in the original annual holiday calendar.
+EMERGENCY_CLOSED_2026 = frozenset({"2026-07-10", "2026-10-23"})
 CLOSED_2026 = ANNUAL_CLOSED_2026 | EMERGENCY_CLOSED_2026
 SUPPORTED_YEARS = frozenset({2026})
 
