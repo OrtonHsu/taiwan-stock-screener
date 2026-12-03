@@ -1,4 +1,4 @@
-name: RS integration validation (temporary)
+name: RS integration validation
 on:
   pull_request:
     branches: [main]
@@ -30,4 +30,4 @@ jobs:
       - name: Run RS integration regression checks
         run: python -m unittest -v test_rs_embedded_integration
       - name: Run existing V2.1 and V2.2 unit tests
-        run: python -m unittest -v test_v21_paper_tracker test_v22_signal_validation
+        run: python -m pytest -q test_v21_paper_tracker.py test_v22_signal_validation.py
