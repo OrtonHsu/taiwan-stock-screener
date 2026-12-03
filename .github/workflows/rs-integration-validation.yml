@@ -1,0 +1,33 @@
+name: RS integration validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - app.py
+      - v23_rs_embedded.py
+      - v23_rs_dashboard_core.py
+      - v23_rs_research.py
+      - test_rs_embedded_integration.py
+      - .github/workflows/rs-integration-validation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install production runtime
+        run: python -m pip install -r requirements.txt
+      - name: Compile app and RS helpers
+        run: python -m py_compile app.py v23_rs_embedded.py v23_rs_research.py v23_rs_dashboard_core.py entry_timing.py trend_following.py
+      - name: Run RS integration regression checks
+        run: python -m unittest -v test_rs_embedded_integration
+      - name: Run existing V2.1 and V2.2 unit tests
+        run: python -m pytest -q test_v21_paper_tracker.py test_v22_signal_validation.py
