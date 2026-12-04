@@ -5,7 +5,8 @@ from market_risk import build_market_breadth, assess_risk
 
 
 def sample(days=23, twse=900, tpex=700, falling=False):
-    dates = pd.bdate_range("2026-09-01", periods=days)
+    from tw_market_calendar import expected_market_dates
+    dates = pd.to_datetime(expected_market_dates("2026-09-01", "2026-12-31")[:days])
     rows = []
     for d_idx, date in enumerate(dates):
         for market, count in (("TWSE", twse), ("TPEX", tpex)):

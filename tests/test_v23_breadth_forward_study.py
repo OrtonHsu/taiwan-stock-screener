@@ -44,8 +44,8 @@ class ForwardStudyTests(unittest.TestCase):
 
     def test_next_day_only_not_signal_loss(self):
         out=forward_outcomes([100,80,85,90,95,105],0,5)
-        self.assertEqual(out["worst_from_signal_pct"],-20)
-        self.assertEqual(out["end_return_pct"],5)
+        self.assertAlmostEqual(out["worst_from_signal_pct"],-20)
+        self.assertAlmostEqual(out["end_return_pct"],5)
 
     def test_horizon_insufficient(self):
         with self.assertRaises(ValueError):

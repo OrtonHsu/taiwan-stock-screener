@@ -104,7 +104,7 @@ def test_summary_keeps_single_batch_success_separate_from_full_completion(tmp_pa
     monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(path))
     status = build_status(["1101"], MONTHS, {}, {}, {}, NOW)
     report_status(status, "DRY_RUN", checked=1)
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     assert "DRY_RUN" in text
     assert "整體回補尚未完成" in text
     assert "不會寫入資料庫" in text
