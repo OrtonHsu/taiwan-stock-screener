@@ -7,6 +7,7 @@ are provisional research hypotheses, NOT validated trading rules.
 from __future__ import annotations
 
 import pandas as pd
+from tw_market_calendar import expected_market_dates, market_is_open
 
 MIN_CODES = {"TWSE": 900, "TPEX": 700}
 MIN_COMPARABLE_RATIO = 0.90
@@ -42,10 +43,18 @@ def build_market_breadth(prices: pd.DataFrame) -> pd.DataFrame:
         if market not in counts:
             counts[market] = 0
     dates = counts.index.sort_values()
+    for date in dates:
+        if not market_is_open(date.date()):
+            raise ValueError(f"Unexpected closed-session quote: {date.date()}")
     results = []
     previous = None
+    previous_date = None
     volumes = []
     for date in dates:
+        if previous_date is not None and len(expected_market_dates(previous_date, date.date())) != 2:
+            previous = None
+            volumes.clear()
+        previous_date = date.date()
         day = frame.loc[frame["date"].eq(date)].set_index(["market", "code"])
         twse, tpex = (int(counts.loc[date, market]) for market in MIN_CODES)
         complete = twse >= MIN_CODES["TWSE"] and tpex >= MIN_CODES["TPEX"]

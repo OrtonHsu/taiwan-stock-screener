@@ -179,7 +179,8 @@ def test_dashboard_prioritizes_compact_watchlist_over_advanced_detail():
     from pathlib import Path
     app_code = Path(__file__).with_name("app.py").read_text(encoding="utf-8")
     ast.parse(app_code)
-    assert 'st.tabs(["🎯 今日觀察", "🧰 進階分析"])' in app_code
+    assert 'st.tabs(["🎯 今日觀察", "📈 RS 強勢股", "🧰 進階分析"])' in app_code
+    assert 'with tab_rs:' in app_code
     assert 'with tab_advanced:' in app_code
     assert 'focus.head(10)' in app_code
     assert '🔎 查看全部分類、詳細數據與下載' in app_code
