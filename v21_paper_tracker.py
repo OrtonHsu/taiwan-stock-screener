@@ -237,14 +237,6 @@ def process(conn, *, write=False, now=None):
             # invocations from opening duplicate paper positions.
             if write:
                 cur.execute("SELECT pg_advisory_xact_lock(20261120,21)")
-            quotes, complete_days = read_quotes(conn, asof)
-            timing = evaluate_entry_timing(quotes, complete_days)
-            plans = plan_trend_entries(timing)
-            candidates = plans[
-                plans["decision"] == "趨勢進場研究候選"
-            ] if not plans.empty else plans
-
-            positions = load_positions(cur)
             cur.execute(
                 """SELECT 1 FROM stock_research.simulation_runs
                    WHERE strategy_version=%s AND asof_date=%s""",
@@ -255,6 +247,14 @@ def process(conn, *, write=False, now=None):
                 print(f"PAPER_TRACKER_ALREADY_RECORDED asof={asof} version={VERSION}")
                 return {"date": asof, "already_recorded": True}
 
+            quotes, complete_days = read_quotes(conn, asof)
+            timing = evaluate_entry_timing(quotes, complete_days)
+            plans = plan_trend_entries(timing)
+            candidates = plans[
+                plans["decision"] == "趨勢進場研究候選"
+            ] if not plans.empty else plans
+
+            positions = load_positions(cur)
             updates = advance_all(
                 cur, positions, quotes, complete_days, write=write
             )
