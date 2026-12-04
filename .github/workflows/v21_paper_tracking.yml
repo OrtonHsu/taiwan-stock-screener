@@ -23,7 +23,7 @@ concurrency:
 jobs:
   paper_tracker:
     if: >-
-      (github.event_name == 'workflow_dispatch' && (inputs.write != true || github.ref == 'refs/heads/main')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
@@ -36,13 +36,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Lightweight fallback window check
+        id: fallback
+        if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'workflow_run'
+        run: python schedule_stability.py
       - name: Install dependencies
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
         run: python -m pip install -r requirements.txt
       - name: Advance existing paper episodes and record fresh research signals
+        id: tracker
+        if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           EVENT_NAME: ${{ github.event_name }}
           MANUAL_WRITE: ${{ inputs.write }}
+          UPSTREAM_EVENT: ${{ github.event.workflow_run.event }}
         shell: bash
         run: |
           test -n "$DATABASE_URL" || (echo 'Missing DATABASE_URL' && exit 1)
@@ -53,6 +61,7 @@ jobs:
           echo "V2.1 paper tracker mode=$mode; NO BROKER CONNECTIONS OR ORDERS"
           python v21_paper_tracker.py "$mode"
       - name: Read-only V2.2 next-day confirmation and horizon summary
+        if: steps.tracker.outputs.report_needed == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |

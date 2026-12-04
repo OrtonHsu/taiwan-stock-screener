@@ -34,7 +34,7 @@ jobs:
     name: Update TWSE and TPEx Daily
     # Only our default-branch historical recovery is a trusted wakeup.
     if: >-
-      github.event_name != 'workflow_run' ||
+      (github.event_name != 'workflow_run' && github.ref == 'refs/heads/main') ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
@@ -47,10 +47,17 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Lightweight fallback window check
+        id: fallback
+        if: github.event_name == 'workflow_run'
+        run: python schedule_stability.py
+
       - name: Install dependencies
+        if: github.event_name != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
         run: pip install -r requirements.txt
 
       - name: Check complete market coverage before official fetch
+        if: github.event_name != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
@@ -59,7 +66,7 @@ jobs:
 
   history_backfill:
     name: Manual TWSE History Backfill
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

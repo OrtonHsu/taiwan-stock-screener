@@ -309,7 +309,13 @@ def main():
         parser.error("Missing DATABASE_URL")
     import psycopg
     with psycopg.connect(url, connect_timeout=20) as conn:
-        process(conn, write=bool(args.write))
+        result = process(conn, write=bool(args.write))
+    output = os.getenv("GITHUB_OUTPUT")
+    if output:
+        from schedule_stability import report_needed
+        needed = report_needed(result["already_recorded"], os.getenv("UPSTREAM_EVENT", ""), os.getenv("EVENT_NAME") == "workflow_dispatch")
+        with open(output, "a", encoding="utf-8") as f:
+            f.write(f"report_needed={str(needed).lower()}\n")
 
 
 if __name__ == "__main__":
