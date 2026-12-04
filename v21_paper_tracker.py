@@ -231,7 +231,6 @@ def process(conn, *, write=False, now=None, asof_date=None):
     now = now or datetime.now(ZoneInfo("Asia/Taipei"))
     from recovery_policy import resolve_asof
     asof = resolve_asof(asof_date, latest_due_market_date(now))
-    from psycopg.rows import dict_row
     with conn.transaction():
         with conn.cursor() as cur:
             # Advisory transaction lock prevents two simultaneous workflow
