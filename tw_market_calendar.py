@@ -1,4 +1,4 @@
-"""2026 Taiwan securities market trading-calendar reference (TWSE/TPEX).
+"""2026–2027 Taiwan securities market trading-calendar reference (TWSE/TPEX).
 
 Manually verified from the TWSE official annual schedule. The sudden 2026-10-23
 closure is separately verified from the exchange announcement and contemporary
@@ -35,7 +35,19 @@ ANNUAL_CLOSED_2026 = frozenset({
 # The sudden closure is NOT in the original annual holiday calendar.
 EMERGENCY_CLOSED_2026 = frozenset({"2026-10-23"})
 CLOSED_2026 = ANNUAL_CLOSED_2026 | EMERGENCY_CLOSED_2026
-SUPPORTED_YEARS = frozenset({2026})
+# 2027 stock sessions verified against TWSE and TPEx annual schedules.
+# https://www.twse.com.tw/holidaySchedule/holidaySchedule?response=html
+# https://www.tpex.org.tw/storage/eb_data/11511/115008038711-1.pdf
+SETTLEMENT_ONLY_2027 = frozenset({"2027-02-02", "2027-02-03"})
+ANNUAL_CLOSED_2027 = SETTLEMENT_ONLY_2027 | frozenset({
+    "2027-01-01", "2027-02-04", "2027-02-05", "2027-02-06",
+    "2027-02-07", "2027-02-08", "2027-02-09", "2027-02-10",
+    "2027-03-01", "2027-04-05", "2027-04-06", "2027-04-30",
+    "2027-06-09", "2027-09-15", "2027-09-28", "2027-10-11",
+    "2027-10-25", "2027-12-24", "2027-12-31",
+})
+CLOSED_BY_YEAR = {2026: CLOSED_2026, 2027: ANNUAL_CLOSED_2027}
+SUPPORTED_YEARS = frozenset(CLOSED_BY_YEAR)
 
 
 def market_is_open(day):
@@ -46,7 +58,7 @@ def market_is_open(day):
         raise UnsupportedCalendarYear(
             f"{day.year} 尚無已核對的上市／上櫃年度休市日曆；拒絕推測交易日"
         )
-    return day.weekday() < 5 and day.isoformat() not in CLOSED_2026
+    return day.weekday() < 5 and day.isoformat() not in CLOSED_BY_YEAR[day.year]
 
 
 def expected_market_dates(start, end):

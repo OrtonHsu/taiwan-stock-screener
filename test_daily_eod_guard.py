@@ -97,9 +97,9 @@ def test_untrusted_or_off_window_event_has_no_db_or_network_side_effect():
 
 
 def test_calendar_fails_closed_on_unverified_year():
-    with pytest.raises(ValueError, match="2027"):
+    with pytest.raises(ValueError, match="2028"):
         run_guard(
-            event="schedule", now=stamp("2027-01-04T20:00:00"),
+            event="schedule", now=stamp("2028-01-04T20:00:00"),
             database_url="test-only-url",
             get_counts=lambda d,u: {},
             update=lambda: None,

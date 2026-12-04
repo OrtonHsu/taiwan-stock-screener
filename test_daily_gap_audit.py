@@ -154,6 +154,6 @@ def test_calendar_cutoff_only_after_16_00_taipei():
 
 def test_unsupported_year_is_not_assumed_to_be_a_trading_day():
     with pytest.raises(UnsupportedCalendarYear):
-        market_is_open("2027-01-04")
+        market_is_open("2028-01-04")
     with pytest.raises(UnsupportedCalendarYear):
-        expected_market_dates("2026-12-01", "2027-01-05")
+        expected_market_dates("2026-12-01", "2028-01-05")
