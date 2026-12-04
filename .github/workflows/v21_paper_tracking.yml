@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: v21-paper-tracking
@@ -36,16 +37,40 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Lightweight fallback window check
-        id: fallback
-        if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'workflow_run'
-        run: python schedule_stability.py
+      - name: Download verified upstream snapshot
+        id: snapshot
+        if: github.event_name == 'workflow_run'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: verified-snapshot
+          path: upstream-snapshot
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+      - name: Validate target trading date
+        id: target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from tw_market_calendar import latest_due_market_date
+          from recovery_policy import verified_target
+          due = latest_due_market_date(datetime.now(ZoneInfo("Asia/Taipei")))
+          p = Path("upstream-snapshot/verified-snapshot.txt")
+          allowed = os.environ["EVENT_NAME"] == "workflow_dispatch" or (p.is_file() and verified_target(p.read_text().strip(), due))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"allowed={str(allowed).lower()}\ndate={due}\n")
+          PY
       - name: Install dependencies
-        if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
+        if: steps.target.outputs.allowed == 'true'
         run: python -m pip install -r requirements.txt
       - name: Advance existing paper episodes and record fresh research signals
         id: tracker
-        if: github.event_name != 'workflow_run' || github.event.workflow_run.event != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
+        if: steps.target.outputs.allowed == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           EVENT_NAME: ${{ github.event_name }}
@@ -60,10 +85,26 @@ jobs:
           fi
           echo "V2.1 paper tracker mode=$mode; NO BROKER CONNECTIONS OR ORDERS"
           python v21_paper_tracker.py "$mode"
+      - name: Restore successful report marker
+        id: report_cache
+        if: steps.target.outputs.allowed == 'true' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache/restore@v4
+        with:
+          path: .v22-complete
+          key: v22-report-v1-${{ steps.target.outputs.date }}
       - name: Read-only V2.2 next-day confirmation and horizon summary
-        if: steps.tracker.outputs.report_needed == 'true'
+        id: report
+        if: steps.target.outputs.allowed == 'true' && (github.event_name == 'workflow_dispatch' || steps.report_cache.outputs.cache-hit != 'true')
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           test -n "$DATABASE_URL" || (echo 'Missing DATABASE_URL' && exit 1)
           python v22_research_report.py
+          mkdir -p .v22-complete
+          echo success > .v22-complete/result
+      - name: Save successful report marker
+        if: steps.report.outcome == 'success' && github.event_name != 'workflow_dispatch'
+        uses: actions/cache/save@v4
+        with:
+          path: .v22-complete
+          key: v22-report-v1-${{ steps.target.outputs.date }}

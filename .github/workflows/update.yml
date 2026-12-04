@@ -60,9 +60,20 @@ jobs:
         if: github.event_name != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          VERIFIED_SNAPSHOT_PATH: verified-snapshot.txt
         run: |
           test -n "$DATABASE_URL" || (echo 'Missing DATABASE_URL' && exit 1)
+          rm -f verified-snapshot.txt
           python daily_eod_guard.py
+
+      - name: Publish verified snapshot date
+        if: github.event_name != 'workflow_run' || steps.fallback.outputs.allowed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: verified-snapshot
+          path: verified-snapshot.txt
+          if-no-files-found: ignore
+          retention-days: 7
 
   history_backfill:
     name: Manual TWSE History Backfill

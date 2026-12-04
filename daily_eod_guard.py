@@ -111,6 +111,10 @@ def main():
     event = os.getenv("GITHUB_EVENT_NAME", "workflow_dispatch")
     url = os.getenv("DATABASE_URL", "")
     result = run_guard(event=event, now=now, database_url=url)
+    marker = os.getenv("VERIFIED_SNAPSHOT_PATH")
+    if marker and result["result"] in ("already_complete", "recovered"):
+        from pathlib import Path
+        Path(marker).write_text(result["date"], encoding="utf-8")
     summary = os.getenv("GITHUB_STEP_SUMMARY")
     if summary:
         from pathlib import Path
