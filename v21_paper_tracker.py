@@ -227,9 +227,10 @@ def write_new_signals(cur, fresh):
     return created
 
 
-def process(conn, *, write=False, now=None):
+def process(conn, *, write=False, now=None, asof_date=None):
     now = now or datetime.now(ZoneInfo("Asia/Taipei"))
-    asof = latest_due_market_date(now)
+    from recovery_policy import resolve_asof
+    asof = resolve_asof(asof_date, latest_due_market_date(now))
     from psycopg.rows import dict_row
     with conn.transaction():
         with conn.cursor() as cur:
@@ -303,13 +304,14 @@ def main():
                       help="Commit daily simulations (trusted workflow only)")
     mode.add_argument("--dry-run", action="store_true",
                       help="Read-only eligibility preview (default)")
+    parser.add_argument('--asof-date')
     args = parser.parse_args()
     url = os.getenv("DATABASE_URL")
     if not url:
         parser.error("Missing DATABASE_URL")
     import psycopg
     with psycopg.connect(url, connect_timeout=20) as conn:
-        result = process(conn, write=bool(args.write))
+        result = process(conn, write=bool(args.write), asof_date=args.asof_date)
     output = os.getenv("GITHUB_OUTPUT")
     if output:
         from schedule_stability import report_needed

@@ -6,6 +6,11 @@ or claim of strategy efficacy.
 from __future__ import annotations
 
 import os
+import argparse
+import json
+from pathlib import Path
+from paper_tracker_core import VERSION
+from recovery_policy import resolve_asof, report_marker
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -19,12 +24,16 @@ from v22_signal_validation import (
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--asof-date')
+    parser.add_argument('--marker')
+    args = parser.parse_args()
     url = os.getenv("DATABASE_URL")
     if not url:
         raise RuntimeError("Missing DATABASE_URL")
     import psycopg
 
-    asof = latest_due_market_date(datetime.now(ZoneInfo("Asia/Taipei")))
+    asof = resolve_asof(args.asof_date, latest_due_market_date(datetime.now(ZoneInfo("Asia/Taipei"))))
     with psycopg.connect(url, connect_timeout=20) as conn:
         quotes, dates = read_quotes(conn, asof)
         with conn.cursor() as cur:
@@ -34,7 +43,7 @@ def main():
                    FROM stock_research.simulation_positions
                    WHERE strategy_version=%s
                    ORDER BY signal_date,market,code""",
-                ("v2.1.0",),
+                (VERSION,),
             )
             source = pd.DataFrame(
                 cur.fetchall(),
@@ -63,7 +72,6 @@ def main():
     print(line, flush=True)
     summary_path = os.getenv("GITHUB_STEP_SUMMARY")
     if summary_path:
-        from pathlib import Path
         with Path(summary_path).open("a", encoding="utf-8") as f:
             f.write(
                 "\n### V2.2 隔日確認與固定持有期研究（唯讀）\n"
@@ -80,6 +88,9 @@ def main():
                         f"樣本{row['已到期樣本']}、"
                         f"平均淨報酬{row['平均淨報酬%']}%\n"
                     )
+
+    if args.marker:
+        Path(args.marker).write_text(json.dumps(report_marker(asof, VERSION, PROTOCOL)), encoding="utf-8")
 
 
 if __name__ == "__main__":

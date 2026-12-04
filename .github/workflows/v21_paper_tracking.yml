@@ -76,6 +76,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           MANUAL_WRITE: ${{ inputs.write }}
           UPSTREAM_EVENT: ${{ github.event.workflow_run.event }}
+          ASOF_DATE: ${{ steps.target.outputs.date }}
         shell: bash
         run: |
           test -n "$DATABASE_URL" || (echo 'Missing DATABASE_URL' && exit 1)
@@ -84,27 +85,31 @@ jobs:
             mode=--write
           fi
           echo "V2.1 paper tracker mode=$mode; NO BROKER CONNECTIONS OR ORDERS"
-          python v21_paper_tracker.py "$mode"
-      - name: Restore successful report marker
-        id: report_cache
+          python v21_paper_tracker.py "$mode" --asof-date "$ASOF_DATE"
+      - name: Find prior successful report artifact
+        id: prior
         if: steps.target.outputs.allowed == 'true' && github.event_name != 'workflow_dispatch'
-        uses: actions/cache/restore@v4
-        with:
-          path: .v22-complete
-          key: v22-report-v1-${{ steps.target.outputs.date }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASOF_DATE: ${{ steps.target.outputs.date }}
+        shell: bash
+        run: |
+          python find_report_artifact.py
       - name: Read-only V2.2 next-day confirmation and horizon summary
         id: report
-        if: steps.target.outputs.allowed == 'true' && (github.event_name == 'workflow_dispatch' || steps.report_cache.outputs.cache-hit != 'true')
+        if: steps.target.outputs.allowed == 'true' && (github.event_name == 'workflow_dispatch' || steps.prior.outputs.found != 'true')
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ASOF_DATE: ${{ steps.target.outputs.date }}
         run: |
-          test -n "$DATABASE_URL" || (echo 'Missing DATABASE_URL' && exit 1)
-          python v22_research_report.py
-          mkdir -p .v22-complete
-          echo success > .v22-complete/result
-      - name: Save successful report marker
+          test -n "$DATABASE_URL" || exit 1
+          rm -f v22-report.json
+          python v22_research_report.py --asof-date "$ASOF_DATE" --marker v22-report.json
+      - name: Publish successful report marker
         if: steps.report.outcome == 'success' && github.event_name != 'workflow_dispatch'
-        uses: actions/cache/save@v4
+        uses: actions/upload-artifact@v4
         with:
-          path: .v22-complete
-          key: v22-report-v1-${{ steps.target.outputs.date }}
+          name: v22-report-${{ steps.target.outputs.date }}
+          path: v22-report.json
+          if-no-files-found: error
+          retention-days: 7
